@@ -240,6 +240,63 @@
     .case-foot{flex-direction:column}
   }
 
+
+  /* ---------- Roulette ---------- */
+  .roulette{background:var(--hero);color:var(--hero-ink);border-radius:16px;padding:44px;margin-top:56px;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+  .roulette h2{color:var(--hero-ink)}
+  .roulette .section-lede{color:var(--hero-muted);margin-bottom:0}
+  /* The wheel never touches the card edges: it is capped by its column
+     (100%) and by a max size, with room above for the pointer. */
+  .wheel-wrap{position:relative;width:min(436px,100%);margin:12px auto 4px;aspect-ratio:1}
+  /* Discreet halo behind the wheel so the dark rim separates from the
+     equally dark card instead of blending into it. */
+  .wheel-wrap::before{content:"";position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(circle,rgba(143,208,178,.15) 0%,rgba(96,130,155,.11) 55%,rgba(96,130,155,0) 72%);pointer-events:none}
+  .wheel-wrap svg{position:relative;z-index:1;display:block;width:100%;height:100%;overflow:visible;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 20px 36px rgba(0,0,0,.45))}
+  .wheel-pointer{position:absolute;top:-7px;left:50%;transform:translateX(-50%);transform-origin:50% 0;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:19px solid var(--hero-accent);z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  .spin-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26%;aspect-ratio:1;border-radius:50%;border:3px solid rgba(16,20,24,.25);background:var(--hero-ink);color:var(--hero);font-family:"Libre Franklin",sans-serif;font-weight:800;font-size:clamp(.95rem,3.4vw,1.2rem);letter-spacing:.06em;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 0 0 2px rgba(16,20,24,.06);z-index:2;-webkit-tap-highlight-color:transparent}
+  .spin-btn:hover{filter:brightness(.96)}
+  .spin-btn:disabled{opacity:.75;cursor:default}
+  /* Fine dark outline (painted under the fill) keeps labels crisp over
+     the navy segments without a glow. Size is set per label in JS. */
+  .wheel-label{font-family:"Libre Franklin",sans-serif;font-size:13px;font-weight:700;letter-spacing:.035em;fill:var(--hero-ink);pointer-events:none;paint-order:stroke;stroke:rgba(5,10,15,.5);stroke-width:3px;stroke-linejoin:round}
+  .wheel-seg{stroke:rgba(143,208,178,.26);stroke-width:1.5;transition:fill .18s ease}
+  .wheel-seg.winner{fill:var(--hero-accent)}
+  .wheel-label.winner{fill:#0e241a;stroke:rgba(244,255,249,.35)}
+  .wheel-peg{fill:#e8f2ec;stroke:rgba(5,10,15,.62);stroke-width:1}
+  .wheel-tick{fill:rgba(220,236,228,.52)}
+  /* No placeholder before the first spin: the result block starts fully
+     collapsed (zero height, no separator, no gap), so the wheel sits
+     right under the lede. When the first result lands it opens with a
+     grid-rows expansion, easing the wheel down instead of jumping.
+     The min-height covers the longest result, so later spins only
+     crossfade the text and never shift the layout. */
+  .result-box{
+    display:grid;grid-template-rows:0fr;margin-top:0;
+    opacity:0;visibility:hidden;transform:translateY(10px);
+    transition:grid-template-rows .52s cubic-bezier(.22,1,.36,1),
+      margin-top .52s cubic-bezier(.22,1,.36,1),
+      opacity .45s ease,transform .52s cubic-bezier(.22,1,.36,1),
+      visibility 0s linear .52s;
+  }
+  .result-box.show{
+    grid-template-rows:1fr;margin-top:26px;
+    opacity:1;visibility:visible;transform:none;
+    transition:grid-template-rows .52s cubic-bezier(.22,1,.36,1),
+      margin-top .52s cubic-bezier(.22,1,.36,1),
+      opacity .45s ease .06s,transform .52s cubic-bezier(.22,1,.36,1),
+      visibility 0s;
+  }
+  .result-inner{overflow:hidden;min-height:0;border-top:1px solid var(--hero-line);padding-top:20px;transition:opacity .3s ease}
+  .result-box.show .result-inner{min-height:168px}
+  .result-inner.stale{opacity:.38}
+  .result-title{font-family:"Libre Franklin",sans-serif;font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 8px}
+  .result-desc{color:var(--hero-muted);margin:0;max-width:44ch}
+  @media (max-width:820px){
+    .roulette{grid-template-columns:1fr;gap:24px;padding:30px 20px 34px;margin-top:44px}
+    .wheel-wrap{width:min(348px,100%);margin-top:10px}
+    .result-box.show .result-inner{min-height:180px}
+  }
+
   /* Experience */
   .names{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;border-top:1px solid var(--ink);margin-top:26px}
   .names div{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:16px 2px;border-bottom:1px solid var(--line)}
@@ -285,7 +342,7 @@
     .photo-stats b{font-size:1.35rem}
   }
   @media (prefers-reduced-motion:reduce){
-    .btn,.copy-feedback,.service,.work-media img.logo,.lang-switch button{transition:none}
+    .btn,.copy-feedback,.service,.work-media img.logo,.lang-switch button,.result-box,.result-inner{transition:none}
   }
 </style>
 </head>
@@ -370,6 +427,42 @@
   </section>
 
 
+
+
+  <section aria-labelledby="rouletteTitle">
+    <div class="roulette">
+      <div>
+        <h2 id="rouletteTitle" data-i18n="rouletteTitle">What I bring</h2>
+        <p class="section-lede" data-i18n="rouletteLede">Spin the wheel. One piece of experience at a time.</p>
+        <div class="result-box" id="resultBox" aria-live="polite" aria-hidden="true">
+          <div class="result-inner" id="resultInner">
+            <p class="result-title" id="resultTitle"></p>
+            <p class="result-desc" id="resultDesc"></p>
+          </div>
+        </div>
+      </div>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer" id="wheelPointer" aria-hidden="true"></div>
+        <svg id="wheel" viewBox="-6 -6 412 412" role="img" aria-label="Wheel with eight highlights from Isaac's work">
+          <defs>
+            <!-- Blue-grey rim, lighter than both the card and the segments,
+                 with a soft top light so the outer margin reads as a
+                 physical ring rather than part of the background. -->
+            <linearGradient id="wheelRim" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#30465c"/>
+              <stop offset="55%" stop-color="#253a4d"/>
+              <stop offset="100%" stop-color="#1e3245"/>
+            </linearGradient>
+          </defs>
+          <circle cx="200" cy="200" r="198" fill="url(#wheelRim)"/>
+          <g id="wheelRotor"></g>
+          <circle cx="200" cy="200" r="198" fill="none" stroke="rgba(214,232,222,.55)" stroke-width="1.6"/>
+          <circle cx="200" cy="200" r="187.5" fill="none" stroke="rgba(214,232,222,.4)" stroke-width="1.2"/>
+        </svg>
+        <button type="button" class="spin-btn" id="spinBtn">SPIN</button>
+      </div>
+    </div>
+  </section>
 
   <section id="work">
     <h2 data-i18n="workTitle">Recent work</h2>
@@ -665,6 +758,8 @@
         finalTitle: "Want a quote for your social media?",
         finalP: "Tell me in two lines what you have and where you want to get to. I'll reply with a quote for what you actually need. Full-time roles welcome too.",
         copyEmail: "Copy email", copied: "Copied ✓",
+        rouletteTitle: "What I bring",
+        rouletteLede: "Spin the wheel. One piece of experience at a time.",
         workTitle: "Recent work",
         workLede: "Results first. Open a case only if you want the detail.",
         proof1: "followers in the Wall Street Memes community",
@@ -770,6 +865,8 @@
         finalTitle: "Quer um orçamento para as suas redes sociais?",
         finalP: "Diga-me em duas linhas o que tem e onde quer chegar. Respondo com um orçamento para o que realmente precisa. Funções a tempo inteiro também são bem-vindas.",
         copyEmail: "Copiar email", copied: "Copiado ✓",
+        rouletteTitle: "O que trago comigo",
+        rouletteLede: "Gira a roda. Uma parte da experiência de cada vez.",
         workTitle: "Trabalho recente",
         workLede: "Resultados primeiro. Abra um caso só se quiser o detalhe.",
         proof1: "seguidores na comunidade Wall Street Memes",
@@ -880,6 +977,280 @@
         document.body.removeChild(ta);
       }
     });
+  })();
+</script>
+
+<script>
+  (function(){
+    var DATA = {
+      en: {
+        spin: "SPIN", spinning: "···", again: "SPIN",
+        wheelLabel: "Wheel with eight highlights from Isaac's work",
+        items: [
+          {label:"1M+", title:"1M+ followers", desc:"Managed communities totalling 1M+ followers."},
+          {label:"+113%", title:"+113% interactions", desc:"Wall Street Memes: public Instagram interactions more than doubled during my period there, compared with the previous 17 months."},
+          {label:"~2.23M", title:"~2.23M views", desc:"Sportsverse: around 2.23M views across three standout pinned Reels during a two-month launch."},
+          {label:"PARTNERS", title:"Many paid partnerships", desc:"Paid partnerships secured through promos in Stories, posts and tweets, plus direct collaboration with Polymarket, maintaining an existing relationship."},
+          {label:"~6 BRANDS", title:"~6 brands at once", desc:"Around six brands managed at the same time, across different markets and audiences."},
+          {label:"STRATEGY\n+ EXECUTION", title:"Strategy + execution", desc:"Versatile, from strategy and calendars to community, creators and reporting. One person accountable for the whole presence."},
+          {label:"REACTIVE", title:"Built for live moments", desc:"Trends, news and fast-moving communities: react while the conversation is still alive."},
+          {label:"SPORTS ×\nCRYPTO", title:"Sports × crypto", desc:"6+ years across sport, iGaming, crypto, entertainment and finance."}
+        ]
+      },
+      pt: {
+        spin: "GIRAR", spinning: "···", again: "GIRAR",
+        wheelLabel: "Roleta com oito destaques do trabalho do Isaac",
+        items: [
+          {label:"1M+", title:"1M+ seguidores", desc:"Comunidades geridas com mais de 1M de seguidores no total."},
+          {label:"+113%", title:"+113% de interações", desc:"Wall Street Memes: as interações públicas no Instagram mais do que duplicaram durante o meu período lá, face aos 17 meses anteriores."},
+          {label:"~2,23M", title:"~2,23M visualizações", desc:"Sportsverse: cerca de 2,23M de visualizações em três Reels fixados de destaque, durante um lançamento de dois meses."},
+          {label:"PARCERIAS", title:"Muitas parcerias pagas", desc:"Parcerias pagas conseguidas através de promos em Stories, posts e tweets, e colaboração direta com a Polymarket, mantendo uma relação que já existia."},
+          {label:"~6 MARCAS", title:"~6 marcas ao mesmo tempo", desc:"Cerca de seis marcas geridas em simultâneo, em mercados e audiências diferentes."},
+          {label:"ESTRATÉGIA\n+ EXECUÇÃO", title:"Estratégia + execução", desc:"Versátil, da estratégia e calendários à comunidade, criadores e reporting. Uma só pessoa responsável por toda a presença."},
+          {label:"REATIVO", title:"Feito para momentos ao vivo", desc:"Tendências, notícias e comunidades rápidas: reagir enquanto a conversa ainda está viva."},
+          {label:"DESPORTO ×\nCRYPTO", title:"Desporto × crypto", desc:"Mais de 6 anos entre desporto, iGaming, crypto, entretenimento e finanças."}
+        ]
+      }
+    };
+    var FILLS = ["#1b2a3a","#16222f","#1e2f42","#141f2b","#1a2939","#152130","#1d2c3e","#131e2a"];
+    var NS = "http://www.w3.org/2000/svg";
+    var rotor = document.getElementById("wheelRotor");
+    var wheel = document.getElementById("wheel");
+    var btn = document.getElementById("spinBtn");
+    var rBox = document.getElementById("resultBox");
+    var rInner = document.getElementById("resultInner");
+    var rTitle = document.getElementById("resultTitle");
+    var rDesc = document.getElementById("resultDesc");
+    var lang = "en", spinning = false, rotation = 0, winner = -1, bag = [];
+    /* shownTarget is the result currently readable in the box (-1 before
+       the first spin, when the box is collapsed and absent). */
+    var shownTarget = -1;
+    var segs = [], labels = [];
+
+    function polar(r, degFromTop){
+      var a = degFromTop * Math.PI / 180;
+      return [200 + r * Math.sin(a), 200 - r * Math.cos(a)];
+    }
+    for (var i = 0; i < 8; i++){
+      var a0 = i * 45, a1 = a0 + 45, mid = a0 + 22.5;
+      var p0 = polar(187, a0), p1 = polar(187, a1);
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", "M200 200 L" + p0[0].toFixed(2) + " " + p0[1].toFixed(2) +
+        " A187 187 0 0 1 " + p1[0].toFixed(2) + " " + p1[1].toFixed(2) + " Z");
+      path.setAttribute("fill", FILLS[i]);
+      path.setAttribute("class", "wheel-seg");
+      rotor.appendChild(path); segs.push(path);
+      /* Labels sit well inside the rim band (r=187) and clear of the hub,
+         so two-line labels never crowd either edge. */
+      var lp = polar(140, mid);
+      var text = document.createElementNS(NS, "text");
+      text.setAttribute("x", lp[0].toFixed(2));
+      text.setAttribute("y", lp[1].toFixed(2));
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("dominant-baseline", "middle");
+      text.setAttribute("transform", "rotate(" + mid + " " + lp[0].toFixed(2) + " " + lp[1].toFixed(2) + ")");
+      text.setAttribute("class", "wheel-label");
+      rotor.appendChild(text); labels.push(text);
+    }
+    /* Rim detail, like a physical wheel: a peg on every segment boundary
+       (these are what flick the pointer) and two faint ticks between. */
+    for (var k = 0; k < 24; k++){
+      var pp = polar(192.5, k * 15);
+      var dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("cx", pp[0].toFixed(2));
+      dot.setAttribute("cy", pp[1].toFixed(2));
+      if (k % 3 === 0){
+        dot.setAttribute("r", "4.4");
+        dot.setAttribute("class", "wheel-peg");
+      } else {
+        dot.setAttribute("r", "1.6");
+        dot.setAttribute("class", "wheel-tick");
+      }
+      rotor.appendChild(dot);
+    }
+    function renderLabels(){
+      var items = DATA[lang].items;
+      for (var i = 0; i < 8; i++){
+        var lines = items[i].label.split("\n");
+        /* Size by the longest line so long labels (ESTRATÉGIA, PARCERIAS,
+           ~6 BRANDS) shrink instead of touching the separators, while
+           short ones (1M+, +113%) can afford to be bolder. The segment
+           is ~107 units wide at the label radius. */
+        var longest = 0;
+        lines.forEach(function(l){ longest = Math.max(longest, l.length); });
+        var size = longest <= 5 ? 16.5 : longest <= 7 ? 14.5 : longest <= 8 ? 13.5 : longest <= 9 ? 12.5 : 11.5;
+        labels[i].style.fontSize = size + "px";
+        while (labels[i].firstChild) labels[i].removeChild(labels[i].firstChild);
+        if (lines.length === 1){
+          labels[i].textContent = lines[0];
+        } else {
+          for (var j = 0; j < lines.length; j++){
+            var tspan = document.createElementNS(NS, "tspan");
+            tspan.setAttribute("x", labels[i].getAttribute("x"));
+            tspan.setAttribute("dy", j === 0 ? "-0.55em" : "1.15em");
+            tspan.textContent = lines[j];
+            labels[i].appendChild(tspan);
+          }
+        }
+      }
+      wheel.setAttribute("aria-label", DATA[lang].wheelLabel);
+      if (!spinning) btn.textContent = DATA[lang].spin;
+      if (shownTarget >= 0){
+        rTitle.textContent = items[shownTarget].title;
+        rDesc.textContent = items[shownTarget].desc;
+      }
+    }
+    function setResultText(target){
+      shownTarget = target;
+      rTitle.textContent = DATA[lang].items[target].title;
+      rDesc.textContent = DATA[lang].items[target].desc;
+    }
+    /* First result: open the collapsed box (CSS animates its height,
+       margin, opacity and rise over ~0.52s), so the wheel glides down
+       to make room instead of jumping. */
+    function revealResult(target){
+      setResultText(target);
+      rBox.removeAttribute("aria-hidden");
+      rBox.classList.add("show");
+    }
+    function shuffledBag(){
+      var a = [0,1,2,3,4,5,6,7];
+      for (var i = a.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    /* Physical-wheel easing, built by integrating a velocity profile,
+       game-show style: a hard push puts the wheel at (near) peak speed
+       in the first instants — over twice the average speed, more than
+       half the whole spin covered in the first second — then friction
+       bleeds speed off continuously, each turn visibly slower than the
+       last, down to a decisive stop without a long creeping tail. The
+       ramp is only a few frames, just enough to avoid a teleport. */
+    function frictionEasing(ramp, friction){
+      var steps = 256, table = [0], area = 0, prev = 0;
+      for (var i = 1; i <= steps; i++){
+        var t = i / steps;
+        var v = (1 - Math.exp(-t / ramp)) * Math.pow(1 - t, friction);
+        area += (prev + v) / 2 / steps;
+        table.push(area);
+        prev = v;
+      }
+      return function(t){
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        var pos = t * steps, idx = Math.floor(pos), frac = pos - idx;
+        return (table[idx] + (table[idx + 1] - table[idx]) * frac) / area;
+      };
+    }
+    var easeSpin = frictionEasing(0.006, 1.15);
+    var easeReduced = frictionEasing(0.09, 1.0);
+    function spin(){
+      if (spinning) return;
+      spinning = true;
+      if (bag.length === 0) bag = shuffledBag();
+      var target = bag.pop();
+      winner = -1;
+      segs.forEach(function(el){ el.classList.remove("winner"); });
+      labels.forEach(function(el){ el.classList.remove("winner"); });
+      btn.disabled = true;
+      btn.textContent = DATA[lang].spinning;
+      /* Later spins keep the previous result in place, dimmed, until the
+         new one lands: the box height never changes, only the text
+         crossfades. The first spin has no box at all yet. */
+      if (shownTarget >= 0) rInner.classList.add("stale");
+      /* Land anywhere within the winning segment, not always dead centre:
+         the pointer stops up to 17.5deg off centre (segment half-width is
+         22.5deg), leaving a 5deg safety margin so it always sits clearly
+         inside the correct segment. The power curve biases stops outward,
+         so near-the-edge landings happen often, with occasional centred ones. */
+      var offset = (Math.random() < 0.5 ? -1 : 1) * Math.pow(Math.random(), 0.65) * 17.5;
+      var targetMod = ((- (target * 45 + 22.5) + offset) % 360 + 360) % 360;
+      var currentMod = ((rotation % 360) + 360) % 360;
+      var delta = ((targetMod - currentMod) + 360) % 360;
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      /* A hard push: 6 or 7 full turns plus the landing delta, over
+         roughly 3.3-3.8s (the extra turn gets a little more time so
+         the launch speed stays in the same range). Most of the distance
+         is covered in the first second; the last turn alone takes
+         well over a second, which is where the suspense sits. Reduced
+         motion gets one turn over 2.4-2.8s: gentler and shorter in
+         proportion, but still a visible, smooth spin. */
+      var turns = reduced ? 1 : (Math.random() < 0.55 ? 6 : 7);
+      var total = 360 * turns + delta;
+      var duration = reduced
+        ? 2400 + Math.random() * 400
+        : (turns === 6 ? 3250 + Math.random() * 250
+                       : 3450 + Math.random() * 300);
+      var start = rotation, startTime = null, prevRotation = rotation, prevTime = null;
+      var pointer = document.getElementById("wheelPointer"), pointerAnim = null;
+      function frame(now){
+        if (startTime === null) startTime = now;
+        var t = Math.min((now - startTime) / duration, 1);
+        var eased = (reduced ? easeReduced : easeSpin)(t);
+        rotation = start + total * eased;
+        rotor.setAttribute("transform", "rotate(" + rotation.toFixed(3) + " 200 200)");
+        /* A peg passes the pointer every 45deg of rotation: flick it on
+           every pass, from the first one. Early on the pegs arrive every
+           few dozen milliseconds, so the tick is short and shallow — a
+           rapid flutter; as friction slows the wheel the ticks space
+           out, deepen and lengthen into single readable clicks. */
+        if (!reduced && pointer && pointer.animate &&
+            Math.floor(prevRotation / 45) !== Math.floor(rotation / 45)){
+          var dt = prevTime === null ? 16.7 : Math.max(now - prevTime, 1);
+          var degPerMs = (rotation - prevRotation) / dt;
+          var pegMs = degPerMs > 0 ? 45 / degPerMs : 150;
+          var amp = -Math.min(13, Math.max(7, pegMs / 9));
+          if (pointerAnim) pointerAnim.cancel();
+          pointerAnim = pointer.animate([
+            {transform: "translateX(-50%) rotate(0deg)"},
+            {transform: "translateX(-50%) rotate(" + amp.toFixed(1) + "deg)", offset: 0.35},
+            {transform: "translateX(-50%) rotate(0deg)"}
+          ], {duration: Math.min(150, Math.max(55, pegMs * 1.6)), easing: "ease-out"});
+        }
+        prevRotation = rotation;
+        prevTime = now;
+        /* First spin only: start opening the result space in the last
+           ~0.52s of deceleration, so the expansion finishes as the
+           wheel settles and the result is readable right away. */
+        if (shownTarget < 0 && !reduced && duration * (1 - t) <= 520){
+          revealResult(target);
+        }
+        if (t < 1){ requestAnimationFrame(frame); return; }
+        rotation = start + total;
+        rotor.setAttribute("transform", "rotate(" + rotation.toFixed(3) + " 200 200)");
+        spinning = false; winner = target;
+        segs[target].classList.add("winner");
+        labels[target].classList.add("winner");
+        btn.disabled = false;
+        btn.textContent = DATA[lang].again;
+        if (shownTarget < 0){
+          revealResult(target);
+        } else if (shownTarget !== target || rInner.classList.contains("stale")){
+          /* Crossfade in place: swap the text the moment the wheel
+             stops and fade/rise it in, no height change, no delay. */
+          setResultText(target);
+          rInner.classList.remove("stale");
+          if (!reduced && rInner.animate){
+            rInner.animate([
+              {opacity: 0.25, transform: "translateY(6px)"},
+              {opacity: 1, transform: "translateY(0)"}
+            ], {duration: 380, easing: "cubic-bezier(.22,1,.36,1)"});
+          }
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    btn.addEventListener("click", spin);
+    wheel.addEventListener("click", spin);
+    document.querySelectorAll("[data-lang]").forEach(function(b){
+      b.addEventListener("click", function(){
+        lang = b.getAttribute("data-lang");
+        renderLabels();
+      });
+    });
+    renderLabels();
   })();
 </script>
 </body>
